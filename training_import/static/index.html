@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>信息库导入 · 本地AI</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <main>
+    <section id="login-view" class="login-shell">
+      <div class="login-brand">
+        <span class="brand-mark">质</span>
+        <span>目标信息库</span>
+      </div>
+      <div class="login-card">
+        <div class="eyebrow">LOCAL AI · SECURE IMPORT</div>
+        <h1>信息库导入</h1>
+        <p class="muted">使用目标目标目标目标信息库管理员账号登录。每次打开都需主动登录，不会自动进入。</p>
+        <form id="login-form">
+          <label>登录账号
+            <input id="login-username" name="username" autocomplete="username" required autofocus>
+          </label>
+          <label>登录密码
+            <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+          </label>
+          <div id="login-error" class="message error" role="alert" hidden></div>
+          <button id="login-button" class="button primary wide" type="submit">登录</button>
+        </form>
+        <p class="security-note">账号密码仅用于信息库认证，本服务不保存密码。</p>
+      </div>
+    </section>
+
+    <section id="app-view" hidden>
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark">质</span>
+          <div><strong>信息库导入</strong><span>本地 AI 辅助 · 人工确认入库</span></div>
+        </div>
+        <div class="account"><span id="username"></span><button id="logout-button" class="button ghost small">退出</button></div>
+      </header>
+
+      <div class="workspace">
+        <div class="page-title">
+          <div><span class="eyebrow">TRAINING INFORMATION</span><h1>培训信息导入</h1><p>手填内容优先于 AI 抽取；所有结果均需核对后才会写入。</p></div>
+          <div id="model-badge" class="model-badge">正在读取模型配置</div>
+        </div>
+
+        <ol class="steps" aria-label="导入步骤">
+          <li id="step-nav-1" class="active"><span>01</span><div>提供资料<small>名单与培训要素</small></div></li>
+          <li id="step-nav-2"><span>02</span><div>AI 核对<small>修改并重新校验</small></div></li>
+          <li id="step-nav-3"><span>03</span><div>确认入库<small>预检后正式写入</small></div></li>
+        </ol>
+
+        <section id="input-step" class="panel">
+          <div id="environment-banner" class="environment-banner"></div>
+          <div class="section-heading"><div><h2>提供培训资料</h2><p>带 * 为入库必需项。也可把完整通知粘贴到补充说明，由本地 AI 补齐。</p></div><span class="tag">第一阶段 · 培训</span></div>
+          <div class="requirement-strip">
+            <span>培训科目</span><span>培训日期</span><span>业务归口</span><span>内/外训与讲师/机构</span><span>逐人名单</span><span>新科目课程大纲</span>
+          </div>
+          <form id="parse-form">
+            <div class="form-grid">
+              <label>培训科目 *
+                <input name="subject" list="subject-options" placeholder="例：仓储先进先出管理">
+                <datalist id="subject-options"></datalist>
+              </label>
+              <label>培训日期 *
+                <input name="training_date" type="date">
+              </label>
+              <label>业务归口 *
+                <select name="business_category"><option value="">请选择</option><option value="lean">精益培训</option><option value="logistics">物流培训</option></select>
+              </label>
+              <label>培训类型 *
+                <select id="input-training-type" name="training_type"><option value="">请选择</option><option value="internal">内训</option><option value="external">外训</option></select>
+              </label>
+              <label id="input-provider-label">讲师或机构 *
+                <input name="provider_or_lecturers" placeholder="内训：总部 王芳；外训：培训机构">
+              </label>
+              <label>培训地点
+                <input name="location" placeholder="例：总部三楼培训室">
+              </label>
+            </div>
+            <label>补充说明 / 自然语言资料
+              <textarea name="description" rows="5" placeholder="可粘贴培训通知，也可直接粘贴名单。例：张三（A001，一公司，仓管员）；李四（A002，二公司，物流专员）。"></textarea>
+            </label>
+            <div class="file-grid">
+              <label class="file-box"><strong>培训名单 *</strong><span>XLSX / CSV / TXT；名单至少含姓名、公司、岗位，建议含工号</span><input name="roster" type="file" accept=".xlsx,.csv,.txt"><small>标准表头：姓名、工号、公司、岗位。标准 Excel 由程序直接读取，不交给 AI 猜。</small></label>
+              <label class="file-box"><strong>课程大纲</strong><span>DOCX；新科目必传，已有科目可沿用原大纲</span><input name="outline" type="file" accept=".docx"><small>旧版 DOC 请先另存为 DOCX；扫描件暂不直接识别。</small></label>
+            </div>
+            <label>导入备注
+              <input name="note" maxlength="500" placeholder="选填：资料来源、批次说明等">
+            </label>
+            <div id="parse-error" class="message error" role="alert" hidden></div>
+            <div class="actions"><span class="muted">本地模型只输出结构化草稿，不直接访问数据库。</span><button id="parse-button" class="button primary" type="submit">本地 AI 解析并预检</button></div>
+          </form>
+        </section>
+
+        <section id="preview-step" class="panel" hidden>
+          <div class="section-heading"><div><h2>核对 AI 抽取结果</h2><p id="model-used"></p></div><button id="back-input" class="button ghost small">返回修改资料</button></div>
+          <div id="validation-box" class="validation-box"></div>
+          <details class="source-details"><summary>查看本次原始资料（用于逐字段对照）</summary><pre id="source-text"></pre></details>
+          <div class="form-grid preview-grid">
+            <label>培训科目 *<input id="preview-subject"></label>
+            <label>培训日期 *<input id="preview-training-date" type="date"></label>
+            <label>业务归口 *<select id="preview-business-category"><option value="">请选择</option><option value="lean">精益培训</option><option value="logistics">物流培训</option></select></label>
+            <label>培训类型 *<select id="preview-training-type"><option value="">请选择</option><option value="internal">内训</option><option value="external">外训</option></select></label>
+            <label>讲师或机构 *<input id="preview-provider"></label>
+            <label>培训地点<input id="preview-location"></label>
+          </div>
+          <label>导入备注<input id="preview-note" maxlength="500"></label>
+          <div class="roster-heading"><div><h3>参训明细名单</h3><p id="attendee-count"></p></div><button id="add-attendee" class="button ghost small">添加人员</button></div>
+          <div class="table-wrap">
+            <table><thead><tr><th>序号</th><th>姓名 *</th><th>工号</th><th>公司 *</th><th>岗位 *</th><th>操作</th></tr></thead><tbody id="attendee-rows"></tbody></table>
+          </div>
+          <div class="confirm-box">
+            <div><strong>写入前最后核对</strong><p>系统将先调用信息库预检接口，预检通过后才正式写入。导入批次可在原信息库中停用。</p></div>
+            <label class="check-label"><input id="confirm-check" type="checkbox">我已逐项核对培训信息与全部参训人员</label>
+          </div>
+          <div id="import-error" class="message error" role="alert" hidden></div>
+          <div class="actions"><button id="validate-button" class="button ghost">重新校验</button><button id="import-button" class="button primary">确认导入数据库</button></div>
+        </section>
+
+        <section id="result-step" class="panel result-panel" hidden>
+          <div id="result-icon" class="result-icon">OK</div>
+          <h2 id="result-title">导入完成</h2>
+          <p id="result-summary"></p>
+          <div id="result-steps" class="result-steps"></div>
+          <div class="result-note">若存在部分失败，请勿直接重复提交名单，应先按提示到信息库核对批次。</div>
+          <div class="actions centered"><a class="button ghost" href="http://127.0.0.1:8848" target="_blank" rel="noopener">打开目标信息库</a><button id="new-import" class="button primary">继续导入下一批</button></div>
+        </section>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
